@@ -2,4 +2,4 @@ flask
 gunicorn
 numpy
 pillow
-tensorflow-cpu
+ai-edge-litert
