@@ -1,0 +1,76 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #111614;
+  color: #eef3f0;
+  padding: 24px;
+}
+
+.container {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.upload-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+button {
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #2ea043;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.result-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: center;
+  background: #19211d;
+  padding: 16px;
+  border-radius: 12px;
+}
+
+.preview {
+  width: 220px;
+  height: 220px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.error {
+  color: #ff8b8b;
+  background: #331919;
+  padding: 12px;
+  border-radius: 8px;
+}
+
+.raw { opacity: 0.7; font-size: 0.9rem; }
+.camera-panel {
+  background: #19211d;
+  padding: 16px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+
+#cameraVideo {
+  width: 100%;
+  max-height: 360px;
+  border-radius: 8px;
+  background: #0b0e0d;
+}
+
+.camera-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
