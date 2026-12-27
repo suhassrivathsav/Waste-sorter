@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Waste Classifier</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <main class="container">
+    <h1>Trash Classifier</h1>
+    <p class="subtitle">Upload a photo or snap one directly with your camera.</p>
+
+    <form id="classifyForm" method="POST" enctype="multipart/form-data" class="upload-form">
+      <label class="file-label">
+        Upload file
+        <input id="imageInput" type="file" name="image" accept="image/*" />
+      </label>
+
+      <label class="file-label">
+        Mobile camera
+        <input id="mobileCameraInput" type="file" accept="image/*" capture="environment" />
+      </label>
+
+      <button type="button" id="toggleCameraBtn">Open Live Camera</button>
+      <button type="submit">Classify</button>
+    </form>
+
+    <section id="cameraPanel" class="camera-panel" hidden>
+      <video id="cameraVideo" autoplay playsinline muted></video>
+      <canvas id="cameraCanvas" hidden></canvas>
+      <div class="camera-actions">
+        <button type="button" id="snapBtn">Capture Photo</button>
+        <button type="button" id="closeCameraBtn">Close Camera</button>
+      </div>
+      <p id="cameraStatus" class="raw"></p>
+    </section>
+
+    {% if error %}
+      <div class="alert error">{{ error }}</div>
+    {% endif %}
+
+    {% if result %}
+      <section class="result-card">
+        {% if image_url %}
+          <img src="{{ url_for('static', filename=image_url) }}" alt="Uploaded trash preview" class="preview" />
+        {% endif %}
+        <div class="result-meta">
+          <span class="label">{{ result }}</span>
+          <p>Confidence: <strong>{{ confidence }}%</strong></p>
+          {% if raw_score is not none %}
+            <p class="raw">Raw sigmoid score: {{ raw_score }}</p>
+          {% endif %}
+        </div>
+      </section>
+    {% endif %}
+  </main>
+
+  <script>
+    const form = document.getElementById("classifyForm");
+    const imageInput = document.getElementById("imageInput");
+    const mobileCameraInput = document.getElementById("mobileCameraInput");
+    const toggleCameraBtn = document.getElementById("toggleCameraBtn");
+    const cameraPanel = document.getElementById("cameraPanel");
+    const video = document.getElementById("cameraVideo");
+    const canvas = document.getElementById("cameraCanvas");
+    const snapBtn = document.getElementById("snapBtn");
+    const closeCameraBtn = document.getElementById("closeCameraBtn");
+    const cameraStatus = document.getElementById("cameraStatus");
+
+    let stream = null;
+
+    function setInputFile(file) {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      imageInput.files = dt.files;
+    }
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach((track) => track.stop());
+        stream = null;
+      }
+      cameraPanel.hidden = true;
+    }
+
+    mobileCameraInput.addEventListener("change", () => {
+      if (mobileCameraInput.files && mobileCameraInput.files[0]) {
+        setInputFile(mobileCameraInput.files[0]);
+        cameraStatus.textContent = `Selected: ${mobileCameraInput.files[0].name}`;
+      }
+    });
+
+    toggleCameraBtn.addEventListener("click", async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        cameraStatus.textContent = "Live camera API unavailable here; use Mobile camera or Upload file.";
+        cameraPanel.hidden = false;
+        snapBtn.disabled = true;
+        return;
+      }
+
+      try {
+        stopCamera();
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false,
+        });
+        video.srcObject = stream;
+        snapBtn.disabled = false;
+        cameraPanel.hidden = false;
+        cameraStatus.textContent = "Camera active.";
+      } catch (err) {
+        cameraPanel.hidden = false;
+        snapBtn.disabled = true;
+        cameraStatus.textContent = `Camera permission/context error: ${err.message}`;
+      }
+    });
+
+    snapBtn.addEventListener("click", () => {
+      if (!stream) return;
+      const w = video.videoWidth || 640;
+      const h = video.videoHeight || 480;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, w, h);
+
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const file = new File([blob], "camera_capture.jpg", { type: "image/jpeg" });
+        setInputFile(file);
+        stopCamera();
+        cameraStatus.textContent = "Captured frame attached. Click Classify or submit now.";
+      }, "image/jpeg", 0.92);
+    });
+
+    closeCameraBtn.addEventListener("click", stopCamera);
+
+    form.addEventListener("submit", (e) => {
+      if (!imageInput.files || imageInput.files.length === 0) {
+        e.preventDefault();
+        alert("Choose a file or capture a photo first.");
+      }
+    });
+  </script>
+</body>
+</html>
